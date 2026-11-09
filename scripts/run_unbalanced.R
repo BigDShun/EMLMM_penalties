@@ -1,8 +1,7 @@
 # =============================================================================
-#  Unbalanced cluster sizes.   RUN ON THE FIRST MAC ONLY.
+#  Unbalanced cluster sizes.
 #
-#  Every configuration in the paper uses a fixed n_i, and a referee may ask whether the conclusions survive unequal cluster sizes.  This
-#  script reruns five representative configurations with n_i replaced by a
+#  Every configuration in the paper uses a fixed n_i.  This script reruns five representative configurations with n_i replaced by a
 #  random per-subject n_j of the SAME MEAN, so the results are directly
 #  comparable with the balanced tables in results/simulation/.
 #
@@ -16,9 +15,9 @@
 #    RESULTS_DIR (results/unbalanced)  NSIM (500)  NCORES (9)
 #    LAMBDA_REFRESH (25)  Z_TYPE (int_slope)
 #
-#  Usage, from this folder:
-#    NSIM=2 RESULTS_DIR=results/smoke_unbalanced Rscript run_unbalanced.R   # smoke
-#    caffeinate -i Rscript run_unbalanced.R > v2_unbalanced.log 2>&1 # production
+#  Usage, from the repository root:
+#    NSIM=2 RESULTS_DIR=results/smoke_unbalanced Rscript scripts/run_unbalanced.R   # smoke
+#    ./run_all.sh unbalanced                                                       # production
 #
 #  Jobs are checkpointed one .rds per tag, so an interrupted run resumes.
 # =============================================================================

@@ -1,5 +1,5 @@
 # =============================================================================
-#  [R1-7] Comparison of the selected gene sets with genes previously reported
+#  Comparison of the selected gene sets with genes previously reported
 #  for the riboflavin data in the literature.
 #
 #  Benchmarks (all reported on the FULL p = 4088 riboflavin data):

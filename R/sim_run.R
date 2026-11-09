@@ -1,5 +1,5 @@
 # =============================================================================
-#  Paper 2 revision -- generic Monte-Carlo driver (parallel over replications)
+#  Monte-Carlo driver (parallel over replications)
 #  Reports Sensitivity / Specificity / Accuracy, estimation RMSE (beta),
 #  prediction RMSE / MAE / R2 on held-out subjects, wall-clock time and peak
 #  memory.  Replaces the ad-hoc runner of the original EMLMLasso code.
@@ -11,9 +11,9 @@ make_beta <- function(p, s_true, signal = "constant") {
   b <- numeric(p)
   if (signal == "constant") {
     b[seq_len(s_true)] <- 1
-  } else if (signal == "heterogeneous") {          # [R1-5a]
+  } else if (signal == "heterogeneous") {
     b[seq_len(s_true)] <- rep_len(c(2, 1.5, 1, 0.5, 0.2), s_true)
-  } else if (signal == "decaying") {               # [R1-5a] weak-signal tail
+  } else if (signal == "decaying") {               # weak-signal tail
     b[seq_len(s_true)] <- 2 * (0.75 ^ (seq_len(s_true) - 1))
   } else stop("unknown signal type: ", signal)
   b
@@ -34,7 +34,7 @@ run_sim <- function(label,
                     nlambda = 100,
                     iter.max = 300L, lambda_refresh = Inf,
                     keep_perbeta = TRUE,
-                    z_type = "int_slope",            # [FIX-8] "poly" = old results/
+                    z_type = "int_slope",            # "poly" gives Z = (t, t^2)
                     seed = 777,
                     ncores = max(1L, detectCores() - 2L),
                     verbose = TRUE) {

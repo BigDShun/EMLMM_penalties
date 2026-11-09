@@ -1,25 +1,23 @@
 # =============================================================================
-#  Paper 2 revision -- core routines
-#  Derived from the original EMLMLasso implementation with the following changes:
+#  Core routines: penalized EM for the linear mixed model.
 #
-#   [FIX-1]  ncvreg one-standard-error index was inverted.  ncvreg returns
-#            `lambda` in DECREASING order, so max(which(cve <= thr)) picks the
-#            SMALLEST lambda within one SE, i.e. the *least* penalised model on
-#            the whole path.  The 1-SE rule needs the LARGEST lambda =
-#            min(which(...)).  This is the cause of the specificity anomaly
-#            flagged by the referee, comment 4.
-#
-#   [FIX-2]  glmnet and ncvreg now share ONE explicitly constructed lambda grid
-#            (the referee, comment 3), instead of each package using its own
-#            default sequence.
-#
-#   [NEW-1]  `tune` argument ("1se" / "min") so that every penalty can be tuned
-#            by a COMMON criterion (the referee, comment 2).
-#
-#   [NEW-2]  timing / memory instrumentation (the referee, comment 6).
-#
-#   [NEW-3]  block-correlated designs + heterogeneous signal strengths
-#            (the referee, comments 5a and 5b).
+#  EM_LMM_Complete()  - the estimator.  The E-step forms the pseudo-response
+#                       y_i - Z_i a_i from the current random-effects posterior;
+#                       the M-step is penalized least squares on that pseudo-
+#                       response, solved by glmnet (Lasso, adaptive Lasso) or
+#                       ncvreg (SCAD, MCP) on ONE lambda grid shared by all
+#                       penalties, with common cross-validation folds and a
+#                       common selection rule (`tune` = "1se" or "min").  lambda
+#                       is re-selected for the first `lambda_refresh` iterations
+#                       and then frozen, so the iterations target one objective.
+#  gen_lmm_data()     - the simulation generator (independent, AR(1),
+#                       equicorrelated or block-correlated covariates, optional
+#                       binary columns, constant or heterogeneous signals, random
+#                       intercept and slope).
+#  selection_metrics()- sensitivity, specificity and accuracy, reported
+#                       separately because composite error rates hide the
+#                       specificity of the nonconvex penalties.
+#  Timing and peak-memory instrumentation is in sim_run.R.
 # =============================================================================
 
 suppressPackageStartupMessages({
@@ -37,14 +35,14 @@ gen_lmm_data <- function(
     D_true, sigma_true,
     rho = 0.6,
     corr_structure = c("ar1", "equicorr", "block"),
-    block_size = 10,                     # [NEW-3] used when corr_structure="block"
+    block_size = 10,                     # used when corr_structure = "block"
     bin_prob = 0.5,
     binary_first = FALSE,                # put the binary block in columns 1..n_bin
     center_x = FALSE, scale_x = FALSE,
     shuffle_cols = TRUE,
     seed = NULL,
     z_override = NULL,
-    z_type = c("int_slope", "poly")      # [FIX-8] see below
+    z_type = c("int_slope", "poly")      # see below
 ){
   if (!is.null(seed)) set.seed(seed)
   corr_structure <- match.arg(corr_structure)
@@ -55,12 +53,11 @@ gen_lmm_data <- function(
   if (length(beta_true) != p)
     stop("length(beta_true) must equal n_corr + n_bin + n_indep")
 
-  ## [FIX-8] The original generator -- and the 2026-08-27 production runs now in
-  ## results/ -- built Z = (t, t^2, ..., t^q): NO random intercept, although the
-  ## manuscript states a random intercept and slope.  z_type = "int_slope" (the
-  ## default) gives Z = (1, t, ..., t^(q-1)), i.e. (1, t) for q = 2, matching the
-  ## text and the riboflavin model; z_type = "poly" reproduces the old runs.
-  ## Neither branch draws random numbers, so the RNG stream is unchanged.
+  ## Random-effects design.  z_type = "int_slope" (the default, used for every
+  ## stored result) gives Z = (1, t, ..., t^(q-1)), i.e. a random intercept and
+  ## slope for q = 2, matching the manuscript and the riboflavin model;
+  ## z_type = "poly" gives Z = (t, ..., t^q) and is kept for comparison only.
+  ## Neither branch draws random numbers, so the RNG stream is the same.
   if (is.null(z_override)) {
     q <- nrow(D_true)
     tvec <- rep(seq(0, 1, length.out = n_i), m)
@@ -78,7 +75,7 @@ gen_lmm_data <- function(
       D <- abs(row(matrix(0, pp, pp)) - col(matrix(0, pp, pp))); rho^D
     } else if (structure == "equicorr") {
       (1 - rho) * diag(pp) + rho * matrix(1, pp, pp)
-    } else {                                   # [NEW-3] block-exchangeable
+    } else {                                   # block-exchangeable
       blk <- rep(seq_len(ceiling(pp / bs)), each = bs)[seq_len(pp)]
       S <- outer(blk, blk, function(a, b) ifelse(a == b, rho, 0))
       diag(S) <- 1; S
@@ -120,7 +117,7 @@ gen_lmm_data <- function(
 }
 
 # ---------------------------------------------------------------------------
-# 2) Common lambda grid shared by glmnet and ncvreg          [FIX-2 / R1-3]
+# 2) Common lambda grid shared by glmnet and ncvreg
 #    lambda_max = max_j |x_j' ytil| / n  (the smallest lambda giving beta = 0
 #    under the (1/2n)||.||^2 + lambda*P(.) parameterisation used by BOTH
 #    glmnet and ncvreg), then nlambda log-spaced values down to
@@ -143,11 +140,11 @@ EM_LMM_Complete <- function(y, x, z, nj,
                             penalty  = c("lasso", "AdaptiveLasso", "SCAD", "MCP"),
                             alpha    = 1,
                             gamma    = 1,
-                            tune     = c("1se", "min"),      # [NEW-1 / R1-2]
+                            tune     = c("1se", "min"),      # common selection rule
                             nfolds   = 10,
-                            nlambda  = 100,                  # [FIX-2 / R1-3]
+                            nlambda  = 100,                  # shared grid
                             lambda.min.ratio = NULL,
-                            lambda_refresh = Inf,            # [FIX-3] see below
+                            lambda_refresh = Inf,            # burn-in length, see below
                             tol      = 1e-5,
                             iter.max = 300,
                             seed     = 2025) {
@@ -156,7 +153,7 @@ EM_LMM_Complete <- function(y, x, z, nj,
   y <- as.numeric(y); x <- as.matrix(x); z <- as.matrix(z)
   m <- length(nj); N <- sum(nj); p <- ncol(x); q <- ncol(z)
 
-  ## [FIX-5] Adaptive-Lasso weights.
+  ## Adaptive-Lasso weights, computed once from the converged Lasso fit.
   ## The original code recomputed w_j = 1/(|beta_j^(k)|^gamma + delta) at EVERY
   ## EM iteration from the CURRENT beta.  That is not the Adaptive Lasso of Zou
   ## (2006): once a noise variable acquires a non-zero coefficient its weight
@@ -192,17 +189,15 @@ EM_LMM_Complete <- function(y, x, z, nj,
     iter <- iter + 1L
 
     ## ---- E-step ----------------------------------------------------------
-    ## [FIX-4] The original code built the M-step response with
-    ##     backsolve(L, forwardsolve(t(L), yj, upper.tri = TRUE, transpose = TRUE))
-    ## intending a GLS whitening.  Because t(L) is LOWER triangular, asking for
-    ## its `upper.tri` part leaves only the DIAGONAL, so that expression silently
-    ## reduces to backsolve(L, yj / diag(L)).  That is neither the EM
-    ## pseudo-response of Algorithm 1, nor a valid whitening R^{-T} y.
-    ## We replace it by the E-step the model actually implies:
+    ## Posterior moments of the random effects given the current parameters,
+    ## and the pseudo-response that the M-step regresses on the ORIGINAL X
+    ## (Algorithm 1 and eq. (10) of the manuscript):
     ##     Lambda_i = (D^{-1} + Z_i'Z_i/sigma2)^{-1},
     ##     a_i      = Lambda_i Z_i' (y_i - X_i beta)/sigma2,
-    ##     ytil_i   = y_i - Z_i a_i,
-    ## and the M-step regresses ytil on the ORIGINAL X (see eq. (10)).
+    ##     ytil_i   = y_i - Z_i a_i.
+    ## No whitening is applied: the random effects are treated as missing data
+    ## and imputed, which is what keeps the M-step an ordinary penalized
+    ## least-squares problem for every penalty.
     ytil_all <- numeric(N); ll_vec <- numeric(m)
     for (j in 1:m) {
       idx <- g_idx[[j]]
@@ -251,11 +246,11 @@ EM_LMM_Complete <- function(y, x, z, nj,
       }
 
     } else {
-      gam <- if (penalty == "SCAD") 3.7 else 3  # [FIX-6] manuscript and ncvreg default both use gamma = 3 for MCP
+      gam <- if (penalty == "SCAD") 3.7 else 3  # ncvreg defaults, as in the manuscript
       if (do_cv) {
         cvn <- cv.ncvreg(X = Xtil_all, y = ytil_all, family = "gaussian",
                          penalty = penalty, gamma = gam,
-                         lambda = lambda_seq,        # [FIX-2] shared grid
+                         lambda = lambda_seq,        # shared grid
                          fold = foldid)
         i_min <- which.min(cvn$cve)
         if (tune == "min") {
@@ -263,7 +258,7 @@ EM_LMM_Complete <- function(y, x, z, nj,
         } else {
           thr  <- cvn$cve[i_min] + cvn$cvse[i_min]
           ok   <- which(cvn$cve <= thr)
-          # [FIX-1] lambda is DECREASING -> largest lambda is the SMALLEST index
+          # lambda is DECREASING -> largest lambda is the SMALLEST index
           lam  <- cvn$lambda[min(ok)]
         }
         beta_new <- as.numeric(coef(cvn, lambda = lam)[-1])
@@ -300,7 +295,7 @@ EM_LMM_Complete <- function(y, x, z, nj,
       D_new <- as.matrix(nearPD(D_new)$mat); iD_new <- solve(D_new)
     }
 
-    # [FIX-3] Freeze lambda after `lambda_refresh` burn-in iterations.
+    # Freeze lambda after `lambda_refresh` burn-in iterations.
     # Re-running CV at EVERY EM iteration makes the penalised objective change
     # from one iteration to the next: lambda flips between adjacent grid points
     # forever, the EM limit-cycles and never meets the stopping rule (it always
@@ -339,7 +334,7 @@ EM_LMM_Complete <- function(y, x, z, nj,
 }
 
 # ---------------------------------------------------------------------------
-# 4) Selection metrics -- specificity reported explicitly    [R1-4]
+# 4) Selection metrics -- specificity reported explicitly
 # ---------------------------------------------------------------------------
 selection_metrics <- function(beta_est, beta_true, thr = 1e-4) {
   bt <- as.integer(beta_true != 0)

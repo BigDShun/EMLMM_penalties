@@ -7,9 +7,10 @@ high-dimensional linear mixed-effects models with regularization penalties*
 The method is an EM algorithm for the linear mixed model whose M-step is an
 ordinary penalized least-squares problem in a pseudo-response, so any penalty
 with a coordinate-descent solver plugs in unchanged: the Lasso and adaptive Lasso
-(`glmnet`) and SCAD and MCP (`ncvreg`). Everything in the paper — every table,
-every number in the text, the three figures — can be regenerated from this
-repository. The stored results are included, so the tables rebuild in minutes
+(`glmnet`) and SCAD and MCP (`ncvreg`). Every table and the three figures in the
+paper can be regenerated from this repository; the few statistics quoted only
+in the running text (fold-wise comparisons, normality checks) come from the same
+stored objects but have no dedicated script. The stored results are included, so the tables rebuild in minutes
 without rerunning the simulations.
 
 ## Layout
@@ -32,20 +33,29 @@ without rerunning the simulations.
 Each simulation `.rds` holds `$metrics` (one row per replication × penalty:
 sensitivity, specificity, accuracy, RMSE of β̂, prediction RMSE / MAE / R² on the
 held-out subjects, number selected, EM iterations, wall-clock seconds, peak
-memory) and `$perbeta` (per-coefficient correct-classification and selection
-frequencies), plus `$beta_true`.
+memory), `$perbeta` (per-coefficient correct-classification and selection
+frequencies), `$beta_true` and `$z_type`. The burn-in files hold `$metrics`,
+`$K0`, `$config`, `$nsim`; the unbalanced files add `N_total`, `nbar`, `nmin`,
+`nmax` columns and `$compare`, the tag of the balanced counterpart;
+`riboflavin.rds` holds the four EM fits under both tuning rules, the selected
+genes, overlaps, variance components, the 20 fold-wise CV errors, timings and the
+four post-selection `lme4` fits.
 
 ## Requirements
 
-R (the stored results were produced with R 4.5.1 on macOS, Apple silicon) and
+R — the stored results were written by R 4.5.1 on macOS (Apple silicon); the
+version is recorded in each `.rds` file's serialization header — and
 
 ```r
-install.packages(c("glmnet", "ncvreg", "MASS", "Matrix", "lme4",
-                   "dplyr", "tidyr", "ggplot2", "gridExtra"))
+install.packages(c("glmnet", "ncvreg", "MASS", "Matrix", "mvtnorm", "lme4",
+                   "dplyr", "ggplot2", "gridExtra"))
 ```
 
 `parallel` is part of base R. Package versions were not logged for the stored
-runs; `run_all.sh` now writes `results/sessionInfo.txt` on every invocation.
+runs; `run_all.sh` writes `results/sessionInfo.txt` (with the packages above
+attached) on every invocation, so a rerun records them. The tables and figures in
+this repository were regenerated from the stored results under R 4.6.0, glmnet
+5.0, ncvreg 3.16.0, lme4 2.0.6 and reproduce the committed files byte for byte.
 
 ## Reproducing the paper
 
@@ -63,14 +73,15 @@ writes one `.tex` fragment per table into `tables/`:
 |---|---|
 | `tab_S1_D1_const.tex` | Scenario 1 (independent covariates), D₁ |
 | `tab_S2_D1_const.tex` | Scenario 2 (binary + AR(1) covariates), D₁ |
-| `tab_S3_const.tex` | Scenario 3, high-dimensional (p = 50, 500, 1000), D₁ and D₂ |
+| `tab_S3_const.tex` | Scenario 3, high-dimensional (p = 50, 500, 1000), D₁ and D₃ (the paper's D₃ is tagged `D2` in the Scenario-3 file names) |
 | `tab_S3_het.tex`, `tab_S3_block80.tex`, `tab_S3_block50.tex` | heterogeneous signals and block-correlated designs |
-| `tab_perbeta.tex` | per-coefficient selection frequencies under heterogeneous signals |
 | `tab_timing.tex` | computational cost (the paper prints six of its seven configurations) |
 | `tab_burnin.tex` | choice of the burn-in length |
 | `tab_unbalanced.tex` | unbalanced cluster sizes (same cells as the paper, laid out by design rather than by metric; also carries prediction RMSE) |
 | `tab_ribo_genes.tex`, `tab_ribo_overlap.tex`, `tab_ribo_varcomp.tex`, `tab_ribo_cv.tex` | the riboflavin application |
-| `tab_S1_D2_const.tex`, `tab_S2_D2_const.tex`, `tab_S1_D1_het.tex`, `tab_S2_D1_het.tex`, `tab_block.tex`, `tab_tune_min.tex`, `tab_ribo_counts.tex`, `tab_ribo_lit.tex`, `tab_ribo_timing.tex` | **supplementary** — not printed as tables; the text quotes from them (low-dimensional D₂ and heterogeneous-signal results, the minimum-CV check, prediction metrics for every Scenario-3 configuration, riboflavin timing) |
+| `tab_S1_D2_const.tex`, `tab_S2_D2_const.tex`, `tab_S1_D1_het.tex`, `tab_S2_D1_het.tex`, `tab_ribo_counts.tex`, `tab_ribo_timing.tex` | **quoted in the text, not printed as tables** — low-dimensional D₂ and heterogeneous-signal results, riboflavin selection counts and timing |
+| `tab_perbeta.tex` | per-coefficient selection frequencies under heterogeneous signals — proposed for Section 4.4, not in the current manuscript |
+| `tab_block.tex`, `tab_tune_min.tex`, `tab_ribo_lit.tex` | **computed but not reported** — prediction metrics for every Scenario-3 configuration, the minimum-CV check, the literature-gene comparison |
 
 The manuscript's table bodies were typed from these fragments, so compare
 numbers rather than files: every numeric cell of every printed table above is
@@ -86,27 +97,35 @@ can differ from the printed accuracy in the third decimal.
 ```
 
 **Simulations, from scratch.** Start with the smoke test (two replications of
-every job), then the production run:
+every low-dimensional, high-dimensional and unbalanced job), then the production
+run:
 
 ```bash
 ./run_all.sh smoke
 caffeinate -i ./run_all.sh main          # ~17 h on 9 cores
-caffeinate -i ./run_all.sh burnin
+caffeinate -i ./run_all.sh burnin        # ~1 h on 9 cores
 caffeinate -i ./run_all.sh unbalanced    # ~2.5 h on 9 cores
 ./run_all.sh riboflavin
 ```
 
-Every job is checkpointed to its own `.rds` and skipped if the file exists, so
-to rerun one configuration delete its file. `NCORES` and `NSIM` are read from
-the environment. The production run writes into `results/simulation/`, i.e. over
-the stored results; copy them aside first if you want to compare.
+Every job is checkpointed to its own `.rds` and **skipped if the file exists**,
+so with the stored results in place `./run_all.sh main` does nothing: to rerun a
+configuration, move its file out of `results/simulation/` first (keep the copy if
+you want to compare); to rerun everything, move the whole folder aside.
+`run_all.sh` fixes `RESULTS_DIR`; call the scripts directly to write elsewhere.
+`NCORES` and `NSIM` are read from the environment by the simulation and
+unbalanced stages; the burn-in study has fixed replication counts (100, 100, 25).
+`caffeinate` is macOS-only — drop it elsewhere.
 
 ## Design choices a reader may want to check
 
 - **Seeds.** Replication `s` of every configuration uses `set.seed(777 + s)` for
   the data and `10000 + s` for the subject split and the cross-validation folds,
   so each data set can be regenerated on its own and every penalty sees the same
-  data, the same folds and the same λ grid.
+  data, the same folds and the same λ grid. The riboflavin fits use seed 2025 for
+  the 10-fold partition inside the EM and `set.seed(2025)` for the 20 strain-level
+  outer folds of the cross-validation (28 strains: 12 folds of one strain, 8 of
+  two).
 - **Tuning.** λ is selected by K-fold cross-validation (K = 10) on a common
   100-point log-spaced grid, by the one-standard-error rule unless `tune = "min"`.
   It is re-selected for the first `LAMBDA_REFRESH = 25` EM iterations and then
@@ -114,8 +133,17 @@ the stored results; copy them aside first if you want to compare.
   is the study behind that choice.
 - **Penalties.** `glmnet` for the Lasso and adaptive Lasso (weights from the
   converged EM-Lasso fit, computed once), `ncvreg` for SCAD (a = 3.7) and
-  MCP (γ = 3), all on the same grid and folds. Selection uses a threshold of
-  1e-4 on |β̂|.
+  MCP (γ = 3), all on the same grid and folds. A coefficient counts as selected
+  when |β̂| > 1e-4 in the simulations and > 1e-6 in the riboflavin application
+  (the EM itself zeroes |β̂| < 1e-6).
+- **Timing and memory.** `Time` is the elapsed wall-clock time of one complete
+  fit including the cross-validation of the burn-in iterations; the adaptive
+  Lasso's time includes its preliminary Lasso fit. `MemMiB` is the "max used"
+  total reported by `gc()` after `gc(reset = TRUE)` at the start of the fit, so
+  it is the peak R heap during the fit, not the process size. The stored runs
+  used nine single-threaded workers concurrently on one Apple M-series machine;
+  absolute times are machine-specific, the ratios between penalties are what the
+  paper compares.
 - **Random-effects design** in the simulations is a random intercept and slope,
   `Z = (1, t)` (`z_type = "int_slope"`); `z_type = "poly"` gives `(t, t²)`.
 - **Unbalanced clusters** are generated by drawing the complete balanced design

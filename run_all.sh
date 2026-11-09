@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # =============================================================================
 #  Reproduce the paper.  Run from the repository root.
 #
@@ -6,19 +6,19 @@
 #    ./run_all.sh figures      regenerate the three riboflavin figures   (seconds)
 #    ./run_all.sh smoke        2 replications of every simulation job    (minutes)
 #    ./run_all.sh main         33 configurations x 500 replications      (~17 h, 9 cores)
-#    ./run_all.sh burnin       the burn-in study                         (hours)
+#    ./run_all.sh burnin       the burn-in study                         (~1 h, 9 cores)
 #    ./run_all.sh unbalanced   the unbalanced-cluster study              (~2.5 h)
 #    ./run_all.sh riboflavin   the application                           (minutes)
 #
 #  NCORES (default 9) and NSIM (default 500) can be set in the environment.
 #  Every simulation job is checkpointed to its own .rds, so an interrupted run
-#  resumes where it stopped.  Keep the machine awake: caffeinate -i ./run_all.sh main
+#  resumes where it stopped.  On macOS keep the machine awake: caffeinate -i ./run_all.sh main
 # =============================================================================
 set -e
 cd "$(dirname "$0")"
 export Z_TYPE=int_slope LAMBDA_REFRESH=25 NCORES=${NCORES:-9}
 mkdir -p results
-Rscript -e 'writeLines(capture.output(sessionInfo()), "results/sessionInfo.txt")'
+Rscript -e 'suppressPackageStartupMessages({source("R/sim_run.R"); library(lme4); library(ggplot2); library(gridExtra)}); writeLines(capture.output(sessionInfo()), "results/sessionInfo.txt")'
 
 case "$1" in
   tables)

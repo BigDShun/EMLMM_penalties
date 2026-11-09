@@ -2,7 +2,7 @@
 #  Side-by-side table: balanced (results/simulation/) vs unbalanced
 #  (results/unbalanced/).  Run after run_unbalanced.R.
 #
-#    Rscript make_unbalanced_table.R            # prints, and writes the .tex
+#    Rscript scripts/make_unbalanced_table.R    # from the repository root; prints, and writes the .tex
 #
 #  Each unbalanced result carries the tag of its balanced counterpart in
 #  $compare, so the pairing is read from the files, not hard-coded here.

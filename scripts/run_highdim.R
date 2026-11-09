@@ -1,18 +1,13 @@
 # =============================================================================
-#  Production run: high-dimensional Scenario 3 (p >> n), plus the correlated
-#  and heterogeneous-signal variants requested by the referee (comments 5a, 5b).
+#  Production run: high-dimensional Scenario 3 (p >> n), plus the
+#  block-correlated and heterogeneous-signal variants.
 #
 #  Jobs are ordered cheapest-and-most-important first and each is checkpointed
 #  to $RESULTS_DIR/<tag>.rds, so the script can be stopped and resumed.
 #
 #  Environment (defaults = the stored production run; see run_all.sh):
 #    RESULTS_DIR (results/simulation)  NSIM (500)  NCORES (9)
-#    LAMBDA_REFRESH (25)  Z_TYPE (int_slope; "poly" reproduces results/)
-#
-#  2026-09-11: the six D1 constant-signal jobs (Table 3) had dropped out of the
-#  job list.  An earlier version of this script ran them, and later runs skipped
-#  them because their files existed.  Restored as step 0, so a fresh results
-#  directory gets all 17 high-dimensional configurations.
+#    LAMBDA_REFRESH (25)  Z_TYPE (int_slope; "poly" gives Z = (t, t^2))
 # =============================================================================
 source("R/sim_run.R")
 RES <- Sys.getenv("RESULTS_DIR", "results/simulation")
@@ -20,9 +15,9 @@ ZT  <- Sys.getenv("Z_TYPE", "int_slope")
 dir.create(RES, showWarnings = FALSE, recursive = TRUE)
 
 D1 <- matrix(c(1, 0.25, 0.25, 1), 2, 2)
-# NB: Scenario 3 uses a DIFFERENT D2 from Scenarios 1-2.  Section 4.3 of the
-# manuscript and line 412 of the original EMLM-complete.R both specify
-# [[1, 0.85], [0.85, 1]] here -- same variances as D1, stronger correlation.
+# NB: Scenario 3 uses a DIFFERENT second covariance from Scenarios 1-2: the
+# manuscript's D_3 = [[1, 0.85], [0.85, 1]] (same variances as D1, stronger
+# correlation).  It is tagged "D2" in the file names and the code below.
 D2 <- matrix(c(1, 0.85, 0.85, 1), 2, 2)
 NSIM <- as.integer(Sys.getenv("NSIM", "500"))
 NC   <- as.integer(Sys.getenv("NCORES", "9"))
@@ -67,7 +62,7 @@ for (cc in key)
       m = cc$m, n_i = 5, n_indep = cc$p, s_true = cc$ps, signal = "constant",
       corr_structure = "ar1", D_true = D2)
 
-## --- 2. [R1-5b] block-correlated designs ----------------------------------
+## --- 2. block-correlated designs ----------------------------------
 for (cc in mid)
   add(sprintf("S3_p%d_s%d_D1_block80", cc$p, cc$ps),
       m = cc$m, n_i = 5, n_corr = cc$p, n_indep = 0, s_true = cc$ps,
@@ -78,7 +73,7 @@ add("S3_p500_s20_D1_block50",
     signal = "constant", corr_structure = "block", block_size = 10,
     rho = 0.5, D_true = D1)
 
-## --- 3. [R1-5a] heterogeneous signals -------------------------------------
+## --- 3. heterogeneous signals -------------------------------------
 for (cc in mid)
   add(sprintf("S3_p%d_s%d_D1_het", cc$p, cc$ps),
       m = cc$m, n_i = 5, n_indep = cc$p, s_true = cc$ps,

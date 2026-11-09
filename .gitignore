@@ -6,7 +6,7 @@
 .Rproj.user
 .DS_Store
 # smoke-test results (NSIM=2 runs) are never committed
-results/smoke/
+results/smoke*/
 # LaTeX build products, should anyone compile here
 *.aux
 *.bbl

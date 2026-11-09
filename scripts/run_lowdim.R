@@ -2,9 +2,9 @@
 #  Production run: low-dimensional scenarios (500 Monte-Carlo replications)
 #  Scenarios 1-2 under D1/D2, heterogeneous signals, and the minimum-CV rule.
 #
-#  Environment (defaults = the September 2026 rerun; see run_all.sh):
+#  Environment (defaults = the stored production run; see run_all.sh):
 #    RESULTS_DIR (results/simulation)  NSIM (500)  NCORES (9)
-#    LAMBDA_REFRESH (25)  Z_TYPE (int_slope; "poly" reproduces results/)
+#    LAMBDA_REFRESH (25)  Z_TYPE (int_slope; "poly" gives Z = (t, t^2))
 # =============================================================================
 source("R/sim_run.R")
 RES <- Sys.getenv("RESULTS_DIR", "results/simulation")
@@ -34,7 +34,7 @@ for (dn in names(Ds)) for (cn in names(cases)) {
                 rho = 0.6, corr_structure = "ar1", s_true = 4,
                 signal = "constant", D_true = Ds[[dn]]))
 }
-# [R1-5a] heterogeneous signal strengths beta = (2, 1.5, 1, 0.5), D1 only
+# heterogeneous signal strengths beta = (2, 1.5, 1, 0.5), D1 only
 for (cn in names(cases)) {
   jobs[[length(jobs)+1]] <- list(tag = sprintf("S1_%s_D1_het", cn),
     args = list(n_indep = 10, n_corr = 0, n_bin = 0, s_true = 4,
@@ -44,7 +44,7 @@ for (cn in names(cases)) {
                 rho = 0.6, corr_structure = "ar1", s_true = 4,
                 signal = "heterogeneous", D_true = D1))
 }
-# [R1-2] common-tuning check: same designs under the minimum-CV rule
+# common-tuning check: same designs under the minimum-CV rule
 for (cn in names(cases)) {
   jobs[[length(jobs)+1]] <- list(tag = sprintf("S1_%s_D1_const_min", cn),
     args = list(n_indep = 10, n_corr = 0, n_bin = 0, s_true = 4,

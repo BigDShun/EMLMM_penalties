@@ -1,5 +1,5 @@
 # =============================================================================
-#  LaTeX fragments for the riboflavin application (the referee, comments 6 & 7)
+#  LaTeX fragments for the riboflavin application
 # =============================================================================
 res <- readRDS("results/riboflavin/riboflavin.rds")
 lit <- readRDS("results/riboflavin/ribo_literature.rds")
@@ -75,7 +75,7 @@ writeLines(vapply(pens, function(m) {
           f3(r$Mean), f3(r$SD), f3(r$Median), f3(r$Min), f3(r$Max))
 }, character(1)), file.path(OUT, "tab_ribo_cv.tex"))
 
-## --- application timing [R1-6] ---------------------------------------------
+## --- application timing ---------------------------------------------
 tm <- res$timing[res$timing$Tune == res$tune_main, ]
 writeLines(vapply(pens, function(m) {
   r <- tm[tm$Method == m, ]

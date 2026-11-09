@@ -13,5 +13,13 @@ statistics with a view toward applications in biology*, Annual Review of
 Statistics and Its Application 1, 255–278, and are distributed in the R package
 `hdi` as `riboflavinV100` (there with samples as rows). This file is the same
 data in the transposed orientation used by the original *EMLMLasso* code of
-Oliveira et al. The `y` values and gene expressions are as published; only the
-layout differs.
+Oliveira, Schumacher and Lachos (2026), *Statistical Methods in Medical Research*
+35(2), 240–254, doi:10.1177/09622802251399913. The `y` values and gene
+expressions are as published; only the layout differs.
+
+**Terms.** The data were provided by DSM Nutritional Products and published as
+supplementary material of Bühlmann, Kalisch and Meier (2014); they also ship in
+the CRAN package `hdi` (GPL). No separate licence accompanies them. They are
+redistributed here unchanged, with attribution, so that the analysis can be
+reproduced; they are not covered by this repository's MIT licence, which applies
+to the code.

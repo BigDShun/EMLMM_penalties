@@ -1,11 +1,8 @@
 # =============================================================================
-#  Riboflavin application -- corrected implementation + the referee comment 7
-#  (number of genes selected, overlap between selected sets, literature check)
-#  and the referee comment 6 (runtime / memory).
-#
-#  [FIX-7] the original script fitted the EM with Z = intercept only, while
-#  eq. (11) of the manuscript specifies a random intercept AND a random slope in
-#  time.  Z is now (1, TIME), matching the model that is written down.
+#  Riboflavin application: the four penalties under both tuning rules, the
+#  genes selected and their overlap, post-selection lme4 refits, variance
+#  components, 20-fold cross-validation by strain, runtime and memory.
+#  Z = (1, TIME): a random intercept and a random slope in time, as in eq. (11).
 # =============================================================================
 source("R/emlmm_core.R")
 dir.create("results/riboflavin", showWarnings = FALSE, recursive = TRUE)
@@ -31,7 +28,7 @@ X_std    <- scale(as.matrix(X_raw))
 time_std <- as.numeric(scale(time_raw))
 
 X_design <- cbind(X_std, TIME = time_std)
-Z_design <- cbind(Intercept = 1, TIME = time_std)      # [FIX-7]
+Z_design <- cbind(Intercept = 1, TIME = time_std)      # random intercept and slope
 
 ord    <- order(strain_id)
 y_ord  <- y_std[ord]; X_ord <- X_design[ord, , drop = FALSE]
@@ -90,7 +87,7 @@ sel_tab <- data.frame(
   row.names = NULL)
 cat("\n--- number of genes selected ---\n"); print(sel_tab)
 
-## ---- 4. overlap between selected gene sets [R1-7] --------------------------
+## ---- 4. overlap between selected gene sets --------------------------
 K <- length(penalties)
 ov <- jac <- matrix(0, K, K, dimnames = list(penalties, penalties))
 for (a in seq_len(K)) for (b in seq_len(K)) {

@@ -7,7 +7,6 @@ source("R/sim_run.R")
 ## TABLES_DIR receives one .tex fragment per table.
 RES <- Sys.getenv("RESULTS_DIR", "results/simulation")
 OUT <- Sys.getenv("TABLES_DIR", "tables"); dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
-dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
 
 METHODS <- c("lasso", "AdaptiveLasso", "SCAD", "MCP")
 MLAB    <- c(lasso = "EMLMLasso", AdaptiveLasso = "ALasso", SCAD = "SCAD", MCP = "MCP")
@@ -15,7 +14,9 @@ f3 <- function(x) formatC(round(as.numeric(x), 3), format = "f", digits = 3)
 
 ## Turn an internal job tag into a printable LaTeX label (no underscores!)
 pretty_tag <- function(tag) {
-  d  <- if (grepl("_D2_", tag)) "\\bD_2" else "\\bD_1"
+  ## the second covariance is the manuscript's D_2 in Scenarios 1-2 and D_3 in
+  ## Scenario 3 (same variances as D_1, correlation 0.85); both are tagged "D2"
+  d  <- if (!grepl("_D2_", tag)) "\\bD_1" else if (grepl("^S3_", tag)) "\\bD_3" else "\\bD_2"
   if (grepl("^S3_", tag)) {
     p  <- sub("^S3_p([0-9]+)_.*$", "\\1", tag)
     ps <- sub("^S3_p[0-9]+_s([0-9]+)_.*$", "\\1", tag)
@@ -94,7 +95,7 @@ summary_table <- function(tags, label, cols = c("Sensitivity","Specificity",
   invisible(out)
 }
 
-## Timing / memory table [R1-6]
+## Timing / memory table
 timing_table <- function(tags, label = "timing") {
   rs <- lapply(tags, load_tag); rs <- rs[!vapply(rs, is.null, logical(1))]
   if (!length(rs)) { message("no results for timing"); return(invisible(NULL)) }
@@ -148,7 +149,7 @@ highdim_table <- function(tags, label) {
     d  <- summarise_sim(readRDS(file.path(RES, paste0(tg, ".rds")))$metrics)
     p  <- sub("^S3_p([0-9]+)_.*$", "\\1", tg)
     ps <- sub("^S3_p[0-9]+_s([0-9]+)_.*$", "\\1", tg)
-    dd <- if (grepl("_D2_", tg)) "$\\bD_2$" else "$\\bD_1$"
+    dd <- if (grepl("_D2_", tg)) "$\\bD_3$" else "$\\bD_1$"   # Scenario 3: the manuscript's D_3
     if (k > 1) out <- c(out, "\\midrule")
     for (i in seq_along(METHODS)) {
       r <- d[d$Method == METHODS[i], ]
