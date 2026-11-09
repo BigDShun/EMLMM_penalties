@@ -1,0 +1,35 @@
+\begin{table}[htp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Per-coefficient selection frequencies under heterogeneous signals, $\bbeta=(2,1.5,1,0.5,0,\ldots,0)$, $\bD_1$, 500 replications. True values in parentheses; the last column averages the selection frequency over the six null coefficients.}
+\label{tab:perbeta}
+\begin{tabular}{lccccc}
+\hline
+Penalty & $\beta_1$ & $\beta_2$ & $\beta_3$ & $\beta_4$ & null \\
+& $(2)$ & $(1.5)$ & $(1)$ & $(0.5)$ & $(0)$ \\
+\hline
+\multicolumn{6}{l}{\textit{Scenario~1, $n=30$, $n_i=5$}} \\
+EMLMLasso & 1.000 & 1.000 & 1.000 & 0.992 & 0.079 \\
+ALasso & 1.000 & 1.000 & 1.000 & 0.992 & 0.079 \\
+SCAD & 1.000 & 1.000 & 1.000 & 0.814 & 0.004 \\
+MCP & 1.000 & 1.000 & 1.000 & 0.734 & 0.001 \\
+\hline
+\multicolumn{6}{l}{\textit{Scenario~1, $n=60$, $n_i=10$}} \\
+EMLMLasso & 1.000 & 1.000 & 1.000 & 1.000 & 0.016 \\
+ALasso & 1.000 & 1.000 & 1.000 & 1.000 & 0.017 \\
+SCAD & 1.000 & 1.000 & 1.000 & 1.000 & 0.000 \\
+MCP & 1.000 & 1.000 & 1.000 & 1.000 & 0.000 \\
+\hline
+\multicolumn{6}{l}{\textit{Scenario~2, $n=30$, $n_i=5$}} \\
+EMLMLasso & 1.000 & 1.000 & 1.000 & 0.972 & 0.036 \\
+ALasso & 1.000 & 1.000 & 1.000 & 0.972 & 0.036 \\
+SCAD & 1.000 & 1.000 & 0.986 & 0.418 & 0.016 \\
+MCP & 1.000 & 1.000 & 0.990 & 0.394 & 0.008 \\
+\hline
+\multicolumn{6}{l}{\textit{Scenario~2, $n=60$, $n_i=10$}} \\
+EMLMLasso & 1.000 & 1.000 & 1.000 & 1.000 & 0.012 \\
+ALasso & 1.000 & 1.000 & 1.000 & 1.000 & 0.012 \\
+SCAD & 1.000 & 1.000 & 1.000 & 0.986 & 0.002 \\
+MCP & 1.000 & 1.000 & 1.000 & 0.986 & 0.000 \\
+\hline
+\end{tabular}
+\end{table}
