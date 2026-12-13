@@ -27,6 +27,7 @@ without rerunning the simulations.
 | `scripts/make_figures.R` | The three figures of the application. |
 | `results/simulation/` | 33 `.rds` files, one per configuration, 500 replications each. |
 | `results/burnin/`, `results/unbalanced/`, `results/riboflavin/` | The other stored results. |
+| `results/wall_clock.csv` | Wall-clock time of each stored job (all replications, nine workers), copied from the run logs; the logs themselves are not kept here. |
 | `data/riboflavinv100.csv` | The data (see `data/README.md`). |
 | `run_all.sh` | Runs any stage; see its header. |
 
@@ -55,7 +56,8 @@ install.packages(c("glmnet", "ncvreg", "MASS", "Matrix", "mvtnorm", "lme4",
 runs; `run_all.sh` writes `results/sessionInfo.txt` (with the packages above
 attached) on every invocation, so a rerun records them. The tables and figures in
 this repository were regenerated from the stored results under R 4.6.0, glmnet
-5.0, ncvreg 3.16.0, lme4 2.0.6 and reproduce the committed files byte for byte.
+5.0, ncvreg 3.16.0, lme4 2.0.6: the tables reproduce the committed files byte for
+byte, the figures apart from the creation date stored in each PDF.
 
 ## Reproducing the paper
 
@@ -75,12 +77,13 @@ writes one `.tex` fragment per table into `tables/`:
 | `tab_S2_D1_const.tex` | Scenario 2 (binary + AR(1) covariates), D₁ |
 | `tab_S3_const.tex` | Scenario 3, high-dimensional (p = 50, 500, 1000), D₁ and D₃ (the paper's D₃ is tagged `D2` in the Scenario-3 file names) |
 | `tab_S3_het.tex`, `tab_S3_block80.tex`, `tab_S3_block50.tex` | heterogeneous signals and block-correlated designs |
+| `tab_perbeta.tex` | per-coefficient selection frequencies under heterogeneous signals |
 | `tab_timing.tex` | computational cost (the paper prints six of its seven configurations) |
+| `tab_timing_all.tex` | computing time in every configuration: median time of one fit per penalty and wall-clock time of the whole configuration, the latter from `results/wall_clock.csv`; `scripts/make_timing_all.R` also prints the totals and the shares of fits stopped at the iteration cap that the paper quotes with this table |
 | `tab_burnin.tex` | choice of the burn-in length |
 | `tab_unbalanced.tex` | unbalanced cluster sizes (same cells as the paper, laid out by design rather than by metric; also carries prediction RMSE) |
 | `tab_ribo_genes.tex`, `tab_ribo_overlap.tex`, `tab_ribo_varcomp.tex`, `tab_ribo_cv.tex` | the riboflavin application |
 | `tab_S1_D2_const.tex`, `tab_S2_D2_const.tex`, `tab_S1_D1_het.tex`, `tab_S2_D1_het.tex`, `tab_ribo_counts.tex`, `tab_ribo_timing.tex` | **quoted in the text, not printed as tables** — low-dimensional D₂ and heterogeneous-signal results, riboflavin selection counts and timing |
-| `tab_perbeta.tex` | per-coefficient selection frequencies under heterogeneous signals — proposed for Section 4.4, not in the current manuscript |
 | `tab_block.tex`, `tab_tune_min.tex`, `tab_ribo_lit.tex` | **computed but not reported** — prediction metrics for every Scenario-3 configuration, the minimum-CV check, the literature-gene comparison |
 
 The manuscript's table bodies were typed from these fragments, so compare

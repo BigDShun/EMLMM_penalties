@@ -28,7 +28,7 @@ pretty_tag <- function(tag) {
     return(lab)
   }
   sc <- substr(tag, 1, 2)
-  nn <- if (grepl("_c1_", tag)) "$n=30,n_i=5$" else "$n=60,n_i=10$"
+  nn <- if (grepl("_c1_", tag)) "$m=30,n_i=5$" else "$m=60,n_i=10$"   # m subjects, n_i observations each
   lab <- sprintf("%s, %s, $%s$", sc, nn, d)
   if (grepl("_het$", tag))  lab <- paste0(lab, ", het.")
   if (grepl("_min$", tag))  lab <- paste0(lab, ", min-CV")

@@ -153,15 +153,12 @@ EM_LMM_Complete <- function(y, x, z, nj,
   y <- as.numeric(y); x <- as.matrix(x); z <- as.matrix(z)
   m <- length(nj); N <- sum(nj); p <- ncol(x); q <- ncol(z)
 
-  ## Adaptive-Lasso weights, computed once from the converged Lasso fit.
-  ## The original code recomputed w_j = 1/(|beta_j^(k)|^gamma + delta) at EVERY
-  ## EM iteration from the CURRENT beta.  That is not the Adaptive Lasso of Zou
-  ## (2006): once a noise variable acquires a non-zero coefficient its weight
-  ## collapses and it can never be penalised out again, so the procedure is
-  ## self-reinforcing and its specificity degrades badly as p grows.  We instead
-  ## take the weights ONCE from a fixed initial root-n consistent estimator --
-  ## here the converged EM-Lasso fit -- and hold them fixed, as the theory
-  ## requires.
+  ## Adaptive-Lasso weights w_j = 1/(|beta_j|^gamma + 1e-6), computed ONCE from
+  ## the converged EM-Lasso fit and then held fixed (Algorithm 1 of the paper).
+  ## They are deliberately not recomputed from the current beta at every EM
+  ## iteration: with such moving weights a noise variable that acquires a
+  ## non-zero coefficient sees its weight collapse and is hard to penalise out
+  ## again, so the procedure reinforces its own early selections.
   ada_w <- NULL
   if (penalty == "AdaptiveLasso") {
     fit0 <- EM_LMM_Complete(y, x, z, nj, penalty = "lasso", alpha = alpha,
@@ -296,14 +293,14 @@ EM_LMM_Complete <- function(y, x, z, nj,
     }
 
     # Freeze lambda after `lambda_refresh` burn-in iterations.
-    # Re-running CV at EVERY EM iteration makes the penalised objective change
-    # from one iteration to the next: lambda flips between adjacent grid points
-    # forever, the EM limit-cycles and never meets the stopping rule (it always
-    # exhausts iter.max) even though the selected set is stable after a handful
-    # of iterations.  Freezing lambda after a short burn-in restores a genuine
-    # monotone EM on a FIXED objective and is what makes the convergence
-    # criterion meaningful.  Set lambda_refresh = Inf for the original
-    # re-select-every-iteration behaviour.
+    # Re-selecting lambda by CV at EVERY EM iteration changes the penalised
+    # objective from one iteration to the next: lambda can keep alternating
+    # between adjacent grid points, so the stopping rule is met later or not at
+    # all (8-16% of fits reach iter.max in the burn-in study, against 0-10% with
+    # lambda frozen after 25 iterations; scripts/run_burnin.R).  Once lambda is
+    # frozen the update is a fixed map, whose fixed points are stationary points
+    # of one penalised likelihood (Proposition 1 of the paper); monotone ascent
+    # is not guaranteed along the way.  lambda_refresh = Inf never freezes.
     if (is.null(lam_fixed) && is.finite(lambda_refresh) && iter >= lambda_refresh)
       lam_fixed <- lam
 

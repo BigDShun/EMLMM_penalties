@@ -2,7 +2,7 @@
 #  Monte-Carlo driver (parallel over replications)
 #  Reports Sensitivity / Specificity / Accuracy, estimation RMSE (beta),
 #  prediction RMSE / MAE / R2 on held-out subjects, wall-clock time and peak
-#  memory.  Replaces the ad-hoc runner of the original EMLMLasso code.
+#  memory.  Used for every simulation result in the paper.
 # =============================================================================
 source("R/emlmm_core.R")
 suppressPackageStartupMessages(library(parallel))

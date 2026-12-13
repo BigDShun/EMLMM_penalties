@@ -6,8 +6,8 @@
 # =============================================================================
 RES <- Sys.getenv("RESULTS_DIR", "results/simulation")
 OUT <- Sys.getenv("TABLES_DIR", "tables"); dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
-cfg <- list(c("S1_c1_D1_het", "Scenario~1, $n=30$, $n_i=5$"),  c("S1_c2_D1_het", "Scenario~1, $n=60$, $n_i=10$"),
-            c("S2_c1_D1_het", "Scenario~2, $n=30$, $n_i=5$"),  c("S2_c2_D1_het", "Scenario~2, $n=60$, $n_i=10$"))
+cfg <- list(c("S1_c1_D1_het", "Scenario~1, $m=30$, $n_i=5$"),  c("S1_c2_D1_het", "Scenario~1, $m=60$, $n_i=10$"),
+            c("S2_c1_D1_het", "Scenario~2, $m=30$, $n_i=5$"),  c("S2_c2_D1_het", "Scenario~2, $m=60$, $n_i=10$"))
 lab <- c(lasso = "EMLMLasso", AdaptiveLasso = "ALasso", SCAD = "SCAD", MCP = "MCP")
 f <- function(x) sprintf("%.3f", x)
 L <- c("\\begin{table}[htp]", "\\centering\\small\\setlength{\\tabcolsep}{4pt}",

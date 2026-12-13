@@ -23,6 +23,7 @@ Rscript -e 'suppressPackageStartupMessages({source("R/sim_run.R"); library(lme4)
 case "$1" in
   tables)
     Rscript scripts/make_tables.R
+    Rscript scripts/make_timing_all.R
     Rscript scripts/make_perbeta.R
     Rscript scripts/make_burnin_table.R
     Rscript scripts/make_unbalanced_table.R

@@ -1,6 +1,6 @@
 # =============================================================================
 #  Burn-in study: how long must lambda be re-selected before it is frozen?
-#  K0 = Inf reproduces the original behaviour (re-select at every EM iteration).
+#  K0 = Inf never freezes it (lambda is re-selected at every EM iteration).
 #  Same seeds throughout, so every K0 sees identical data sets.
 #  Results -> results/burnin/<config>_K<k>.rds   (checkpointed, resumable)
 # =============================================================================

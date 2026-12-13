@@ -14,9 +14,9 @@ for (cf in c("p10","p50","p500")) {
   base <- dat[["Inf"]]$metrics %>% group_by(Method) %>%
           summarize(spec=mean(Specificity), rmse=mean(RMSE_beta), .groups="drop")
   ks <- suppressWarnings(as.numeric(names(dat))); ord <- order(ks, na.last=TRUE)
-  lab <- switch(cf, p10="$p=10$, $p^{*}=4$, $n=30$",
-                    p50="$p=50$, $p^{*}=10$, $n=30$",
-                    p500="$p=500$, $p^{*}=20$, $n=100$")
+  lab <- switch(cf, p10="$p=10$, $p^{*}=4$, $m=30$",
+                    p50="$p=50$, $p^{*}=10$, $m=30$",
+                    p500="$p=500$, $p^{*}=20$, $m=100$")
   rows <- c(rows, sprintf("\\multicolumn{6}{l}{\\emph{%s}} \\\\", lab))
   for (i in ord) {
     d <- dat[[i]]; m <- d$metrics
