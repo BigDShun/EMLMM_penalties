@@ -1,6 +1,6 @@
 # Penalized EM for high-dimensional linear mixed-effects models
 
-Code, data and stored results for the paper *A unified EM framework for
+Code and stored results for the paper *A unified EM framework for
 high-dimensional linear mixed-effects models with regularization penalties*
 (citation to be added on publication).
 
@@ -28,7 +28,7 @@ without rerunning the simulations.
 | `results/simulation/` | 33 `.rds` files, one per configuration, 500 replications each. |
 | `results/burnin/`, `results/unbalanced/`, `results/riboflavin/` | The other stored results. |
 | `results/wall_clock.csv` | Wall-clock time of each stored job (all replications, nine workers), copied from the run logs; the logs themselves are not kept here. |
-| `data/riboflavinv100.csv` | The data (see `data/README.md`). |
+| `R/riboflavin_data.R`, `data/README.md` | The riboflavin data are not part of this repository: the first file takes them from the R package `hdi` (CRAN archive), the second gives their source and terms. |
 | `run_all.sh` | Runs any stage; see its header. |
 
 Each simulation `.rds` holds `$metrics` (one row per replication × penalty:
@@ -39,13 +39,16 @@ frequencies), `$beta_true` and `$z_type`. The burn-in files hold `$metrics`,
 `$K0`, `$config`, `$nsim`; the unbalanced files add `N_total`, `nbar`, `nmin`,
 `nmax` columns and `$compare`, the tag of the balanced counterpart;
 `riboflavin.rds` holds the four EM fits under both tuning rules, the selected
-genes, overlaps, variance components, the 20 fold-wise CV errors, timings and the
-four post-selection `lme4` fits.
+genes, overlaps, variance components, the 20 fold-wise CV errors, timings and, for
+the Q-Q plots, the predicted random effects and residuals of the four
+post-selection `lme4` fits.
 
 ## Requirements
 
-R — the stored results were written by R 4.5.1 on macOS (Apple silicon); the
-version is recorded in each `.rds` file's serialization header — and
+R (the stored results were written by R 4.5.1 on macOS, Apple silicon; the
+version is recorded in each `.rds` file's serialization header; `riboflavin.rds`
+was saved again under R 4.6.0, its results unchanged, when the copy of the data
+inside it was removed) — and
 
 ```r
 install.packages(c("glmnet", "ncvreg", "MASS", "Matrix", "mvtnorm", "lme4",
@@ -93,7 +96,8 @@ manuscript). The fragments carry three decimals; accuracy is computed before
 rounding, so `(p* · Sens + (p − p*) · Spec) / p` evaluated on the rounded entries
 can differ from the printed accuracy in the third decimal.
 
-**Figures (seconds):**
+**Figures (seconds; the first use downloads the riboflavin data, 2.1 MB, see
+`data/README.md`):**
 
 ```bash
 ./run_all.sh figures
@@ -155,5 +159,5 @@ unbalanced stages; the burn-in study has fixed replication counts (100, 100, 25)
 
 ## License
 
-MIT; see `LICENSE`. The riboflavin data are redistributed under the terms
-described in `data/README.md`.
+MIT; see `LICENSE`. The riboflavin data are not part of this repository; see
+`data/README.md` for their source and terms.

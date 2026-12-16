@@ -5,14 +5,14 @@
 #  Z = (1, TIME): a random intercept and a random slope in time, as in eq. (11).
 # =============================================================================
 source("R/emlmm_core.R")
+source("R/riboflavin_data.R")
 dir.create("results/riboflavin", showWarnings = FALSE, recursive = TRUE)
 suppressPackageStartupMessages({library(lme4)})
 
-DATA <- "data/riboflavinv100.csv"
 dir.create("results", showWarnings = FALSE)
 
 ## ---- 1. data ---------------------------------------------------------------
-ribo_raw <- read.csv(DATA, header = TRUE)
+ribo_raw <- load_riboflavin()
 ribo     <- as.data.frame(t(ribo_raw))
 colnames(ribo) <- ribo[1, ]; ribo <- ribo[-1, ]
 
@@ -118,7 +118,7 @@ dat_lmer <- data.frame(y_std = y_ord, Strain = id_ord,
                        TIME = Z_ord[, "TIME"],
                        X_ord[, setdiff(vn, "TIME"), drop = FALSE],
                        check.names = TRUE)
-lmer_fits <- list(); varcomp <- NULL
+lmer_diag <- list(); varcomp <- NULL
 for (mth in penalties) {
   sv <- make.names(setdiff(selected[[mth]], "TIME"))
   fp <- paste(c(sv, "TIME"), collapse = " + ")
@@ -127,7 +127,8 @@ for (mth in penalties) {
                  control = lmerControl(check.conv.singular = "ignore")),
             silent = TRUE)
   if (inherits(fm, "try-error")) { cat("lmer failed for", mth, "\n"); next }
-  lmer_fits[[mth]] <- fm
+  ## what the Q-Q plots need; the fitted object would carry a copy of the data
+  lmer_diag[[mth]] <- list(ranef = ranef(fm)[[1]], resid = unname(resid(fm)))
   vc <- VarCorr(fm); Dm <- as.matrix(vc[["Strain"]])
   varcomp <- rbind(varcomp, data.frame(Method = mth,
     sigma_int2 = Dm[1, 1], sigma_time2 = Dm[2, 2],
@@ -168,6 +169,6 @@ saveRDS(list(fits = fit_list, fits_both = fits, tune_main = TUNE_MAIN, selected 
              sel_tab = sel_tab, overlap = ov, jaccard = jac, core = core,
              unique = uniq, freq = freq, varcomp = varcomp,
              cv = cv, cv_sum = cv_sum, timing = timing,
-             lmer = lmer_fits),
+             lmer_diag = lmer_diag),
         "results/riboflavin/riboflavin.rds")
 cat("\nSaved results/riboflavin/riboflavin.rds\n")

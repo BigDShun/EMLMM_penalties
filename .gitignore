@@ -15,3 +15,5 @@ results/smoke*/
 tables/*.rds
 # written by run_all.sh on every invocation; describes the machine running it, not the stored results
 results/sessionInfo.txt
+# the riboflavin data, downloaded by R/riboflavin_data.R; never committed
+data/*.rds

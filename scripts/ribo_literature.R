@@ -12,7 +12,7 @@
 #  comparison is made against that subset.
 # =============================================================================
 res <- readRDS("results/riboflavin/riboflavin.rds")
-raw <- read.csv("data/riboflavinv100.csv", header = TRUE)
+source("R/riboflavin_data.R"); raw <- load_riboflavin()
 avail <- as.character(raw[[1]])[-1]          # drop the response row q_RIBFLV
 
 stab <- c("LYSC_at", "YOAB_at", "YXLD_at")

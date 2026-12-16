@@ -1,17 +1,17 @@
 # =============================================================================
 #  The three figures of the riboflavin application, regenerated from
-#  data/riboflavinv100.csv and results/riboflavin/riboflavin.rds.
+#  the riboflavinV100 data and results/riboflavin/riboflavin.rds.
 #    Rscript scripts/make_figures.R        (from the repository root)
 #  Writes figures/Figure6_Descriptive.pdf, figures/Figure_CV_MSE_riboflavin.pdf
 #  and figures/Figure_QQplots_riboflavin.pdf.
 # =============================================================================
-suppressPackageStartupMessages({ library(ggplot2); library(gridExtra); library(lme4) })
+suppressPackageStartupMessages({ library(ggplot2); library(gridExtra) })
 OUT <- Sys.getenv("FIGURES_DIR", "figures"); dir.create(OUT, showWarnings = FALSE, recursive = TRUE)
 res <- readRDS("results/riboflavin/riboflavin.rds")
 LAB <- c(lasso = "EMLMLasso", AdaptiveLasso = "ALasso", SCAD = "SCAD", MCP = "MCP")
 
 ## ---- data, prepared exactly as in scripts/riboflavin.R ----------------------
-ribo_raw <- read.csv("data/riboflavinv100.csv", header = TRUE)
+source("R/riboflavin_data.R"); ribo_raw <- load_riboflavin()
 ribo     <- as.data.frame(t(ribo_raw)); colnames(ribo) <- ribo[1, ]; ribo <- ribo[-1, ]
 sample_names <- rownames(ribo)
 time_raw  <- as.numeric(sub(".*PT([0-9]+).*", "\\1", sample_names))
@@ -46,12 +46,12 @@ p_cv <- ggplot(cv, aes(x = Method, y = MSE)) +
 ggsave(file.path(OUT, "Figure_CV_MSE_riboflavin.pdf"), p_cv, width = 6, height = 4)
 
 ## ---- Figure: Q-Q plots for the post-selection MCP fit -----------------------
-mod <- res$lmer[["MCP"]]
-re  <- ranef(mod)[[1]]                       # one grouping factor: strain
+mod <- res$lmer_diag[["MCP"]]
+re  <- mod$ranef                             # one grouping factor: strain
 pdf(file.path(OUT, "Figure_QQplots_riboflavin.pdf"), width = 10, height = 4)
 par(mfrow = c(1, 3), mar = c(4.5, 4.5, 3, 1))
 for (k in 1:3) {
-  x <- list(re[, 1], re[, 2], resid(mod))[[k]]
+  x <- list(re[, 1], re[, 2], mod$resid)[[k]]
   qqnorm(x, main = c("Random intercepts", "Random slopes (time)", "Conditional residuals")[k], pch = 16)
   qqline(x, col = "red")
 }
